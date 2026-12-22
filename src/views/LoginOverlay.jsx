@@ -1,9 +1,11 @@
 import React, { useState } from 'react'
-import { Lock, User, Search, ShieldAlert } from 'lucide-react'
+import { Lock, User, Search, ShieldAlert, Sun, Moon } from 'lucide-react'
 
 export default function LoginOverlay({
   onLogin,
-  onOpenResultChecker
+  onOpenResultChecker,
+  theme = 'dark',
+  onToggleTheme
 }) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -30,6 +32,17 @@ export default function LoginOverlay({
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-xl flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-slate-900/95 border border-slate-800 rounded-3xl p-6 sm:p-9 shadow-2xl shadow-sky-500/10 relative">
+        {onToggleTheme && (
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            title={theme === 'dark' ? 'Switch to White (Light) Mode' : 'Switch to Black (Dark) Mode'}
+            className="absolute top-4 right-4 flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 border border-slate-700/80 text-slate-300 hover:bg-slate-700 transition-all cursor-pointer"
+          >
+            {theme === 'dark' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-sky-400" />}
+            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+        )}
         
         {/* Brand Header */}
         <div className="text-center mb-6">

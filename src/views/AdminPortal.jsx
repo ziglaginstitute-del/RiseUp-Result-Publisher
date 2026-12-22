@@ -20,7 +20,10 @@ import {
   EyeOff,
   Copy,
   Edit2,
-  AlertTriangle
+  AlertTriangle,
+  Calendar,
+  CalendarPlus,
+  ArrowRightLeft
 } from 'lucide-react'
 import { getDeptBadgeColor } from '../utils/gradeCalculator'
 import { exportStudentsToCSV } from '../utils/csvExporter'
@@ -31,11 +34,14 @@ export default function AdminPortal({
   students = [],
   teachers = [],
   grades = {},
+  gradesBySession = {},
   activeTerm = 't1',
   onChangeTerm,
   activeSession = '2025/2026',
   onChangeSession,
   sessions = [],
+  onOpenSessionModal,
+  onDeleteSession,
   settings = {},
   onUpdateSettings,
   onDeleteClass,
@@ -182,6 +188,7 @@ export default function AdminPortal({
           { id: 'classes', label: 'Classes', icon: GraduationCap, count: classes.length },
           { id: 'subjects', label: 'Subjects', icon: BookOpen, count: subjects.length },
           { id: 'teachers', label: 'Staff Accounts', icon: UserCheck, count: teachers.length },
+          { id: 'sessions', label: 'Sessions & Terms', icon: Calendar, count: sessions.length },
           { id: 'grading', label: 'Grading Scale & Weights', icon: Award },
           { id: 'school', label: 'School Information', icon: CheckCircle }
         ].map(tab => {
@@ -613,6 +620,138 @@ export default function AdminPortal({
                 )}
               </tbody>
             </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB: SESSIONS & TERMS */}
+      {activeTab === 'sessions' && (
+        <div className="bg-slate-800/40 border border-slate-700/60 rounded-2xl p-5 sm:p-6 space-y-6">
+          <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div>
+              <h3 className="text-base font-bold text-white flex items-center gap-2">
+                <Calendar className="w-5 h-5 text-sky-400" />
+                <span>Academic Sessions & Terms</span>
+              </h3>
+              <p className="text-xs text-slate-400 mt-0.5">
+                Create a new academic session when the current session ends, and switch between past or current sessions anytime.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => onOpenSessionModal && onOpenSessionModal()}
+              className="flex items-center justify-center gap-1.5 px-4 py-2 bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs rounded-xl shadow-lg shadow-sky-600/20 transition-all cursor-pointer"
+            >
+              <CalendarPlus className="w-4 h-4" />
+              <span>Create New Session</span>
+            </button>
+          </div>
+
+          {/* Active Term Selector */}
+          <div className="p-4 rounded-xl bg-slate-900 border border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <p className="text-xs font-bold text-white">Currently Active Term ({activeSession})</p>
+              <p className="text-[11px] text-slate-400">Applies to score entry, collation tables, and report cards</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 't1', label: 'First Term (T1)' },
+                { id: 't2', label: 'Second Term (T2)' },
+                { id: 't3', label: 'Third Term (T3)' }
+              ].map(t => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onChangeTerm && onChangeTerm(t.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                    activeTerm === t.id
+                      ? 'bg-sky-600 text-white shadow-sm'
+                      : 'bg-slate-800 text-slate-400 hover:text-white border border-slate-700'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Sessions Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {sessions.map(sess => {
+              const isActive = sess === activeSession
+              const sessGrades = gradesBySession?.[sess] || (isActive ? grades : {})
+              let gradeCount = 0
+              Object.values(sessGrades).forEach(terms => {
+                Object.values(terms || {}).forEach(subjectsMap => {
+                  Object.values(subjectsMap || {}).forEach(rec => {
+                    if (rec && rec.total !== undefined && rec.total !== '' && rec.total !== null) {
+                      gradeCount++
+                    }
+                  })
+                })
+              })
+
+              return (
+                <div
+                  key={sess}
+                  className={`rounded-2xl p-4 border flex flex-col justify-between gap-4 transition-all ${
+                    isActive
+                      ? 'bg-slate-900 border-sky-500/60 ring-1 ring-sky-500/30'
+                      : 'bg-slate-900/70 border-slate-700/80'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h4 className="font-black text-lg text-white">{sess}</h4>
+                        {isActive && (
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+                            Active
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1">
+                        {gradeCount} grade record{gradeCount === 1 ? '' : 's'} saved
+                      </p>
+                    </div>
+
+                    {!isActive && gradeCount === 0 && sessions.length > 1 && onDeleteSession && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (window.confirm(`Delete empty session "${sess}"?`)) {
+                            onDeleteSession(sess)
+                          }
+                        }}
+                        className="p-1.5 text-slate-500 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
+                        title="Delete empty session"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
+                    {isActive ? (
+                      <span className="text-xs font-semibold text-sky-400 flex items-center gap-1.5">
+                        <CheckCircle className="w-4 h-4" />
+                        <span>Currently Selected</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onChangeSession && onChangeSession(sess)}
+                        className="w-full flex items-center justify-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-sky-600 text-slate-200 hover:text-white border border-slate-700 hover:border-sky-500 rounded-xl text-xs font-bold transition-all cursor-pointer"
+                      >
+                        <ArrowRightLeft className="w-3.5 h-3.5" />
+                        <span>Switch to {sess}</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
           </div>
         </div>
       )}

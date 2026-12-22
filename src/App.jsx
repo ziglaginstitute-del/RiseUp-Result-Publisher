@@ -10,6 +10,7 @@ import SubjectModal from './components/SubjectModal'
 import ClassModal from './components/ClassModal'
 import CSVImportModal from './components/CSVImportModal'
 import TeacherModal from './components/TeacherModal'
+import SessionModal from './components/SessionModal'
 import AdminPortal from './views/AdminPortal'
 import SubjectTeacherPortal from './views/SubjectTeacherPortal'
 import ClassTeacherPortal from './views/ClassTeacherPortal'
@@ -41,6 +42,24 @@ export default function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     return localStorage.getItem('riseup_sidebar_collapsed') === 'true'
   })
+  const [theme, setTheme] = useState(() => {
+    return localStorage.getItem('riseup_theme') === 'light' ? 'light' : 'dark'
+  })
+
+  // Apply theme class to <html> element
+  useEffect(() => {
+    const root = document.documentElement
+    if (theme === 'light') {
+      root.classList.add('light')
+    } else {
+      root.classList.remove('light')
+    }
+    localStorage.setItem('riseup_theme', theme)
+  }, [theme])
+
+  const handleToggleTheme = () => {
+    setTheme(prev => (prev === 'dark' ? 'light' : 'dark'))
+  }
 
   // Modals
   const [isStudentModalOpen, setIsStudentModalOpen] = useState(false)
@@ -49,6 +68,7 @@ export default function App() {
   const [isClassModalOpen, setIsClassModalOpen] = useState(false)
   const [isCSVImportModalOpen, setIsCSVImportModalOpen] = useState(false)
   const [isTeacherModalOpen, setIsTeacherModalOpen] = useState(false)
+  const [isSessionModalOpen, setIsSessionModalOpen] = useState(false)
   const [teacherToEdit, setTeacherToEdit] = useState(null)
   const [reportCardStudent, setReportCardStudent] = useState(null)
   const [batchPrintData, setBatchPrintData] = useState(null)
@@ -121,13 +141,15 @@ export default function App() {
 
   // Data mutation handlers
   const handleSaveGrades = async ({ classId, subjectId, termId, sessionId, scores }) => {
-    const updatedGrades = { ...appState.grades }
+    const targetSession = sessionId || appState.activeSession
+    const updatedGradesBySession = { ...(appState.gradesBySession || {}) }
+    const sessionGrades = { ...(updatedGradesBySession[targetSession] || appState.grades || {}) }
 
     for (const [studentId, scoreObj] of Object.entries(scores)) {
-      if (!updatedGrades[studentId]) updatedGrades[studentId] = {}
-      if (!updatedGrades[studentId][termId]) updatedGrades[studentId][termId] = {}
+      if (!sessionGrades[studentId]) sessionGrades[studentId] = {}
+      if (!sessionGrades[studentId][termId]) sessionGrades[studentId][termId] = {}
 
-      updatedGrades[studentId][termId][subjectId] = {
+      sessionGrades[studentId][termId][subjectId] = {
         ca: scoreObj.ca,
         exam: scoreObj.exam,
         total: scoreObj.total,
@@ -141,7 +163,7 @@ export default function App() {
         classId,
         subjectId,
         termId,
-        sessionId,
+        sessionId: targetSession,
         ca: scoreObj.ca,
         exam: scoreObj.exam,
         total: scoreObj.total,
@@ -150,7 +172,12 @@ export default function App() {
       })
     }
 
-    const nextState = { ...appState, grades: updatedGrades }
+    updatedGradesBySession[targetSession] = sessionGrades
+    const nextState = {
+      ...appState,
+      gradesBySession: updatedGradesBySession,
+      grades: targetSession === appState.activeSession ? sessionGrades : appState.grades
+    }
     setAppState(nextState)
     await saveAppState(nextState)
   }
@@ -249,10 +276,68 @@ export default function App() {
   }
 
   const handleChangeSession = async (newSession) => {
-    const nextState = { ...appState, activeSession: newSession }
+    const gradesBySession = {
+      ...(appState.gradesBySession || {}),
+      [appState.activeSession]: appState.grades || {}
+    }
+    const nextGrades = gradesBySession[newSession] || {}
+    const nextState = {
+      ...appState,
+      activeSession: newSession,
+      gradesBySession,
+      grades: nextGrades
+    }
     setAppState(nextState)
     await saveAppState(nextState)
     showToast({ type: 'info', message: `Active session switched to ${newSession}` })
+  }
+
+  const handleCreateSession = async ({ sessionName, switchImmediately, resetToFirstTerm }) => {
+    const updatedSessions = [...(appState.sessions || []), sessionName]
+    const gradesBySession = {
+      ...(appState.gradesBySession || {}),
+      [appState.activeSession]: appState.grades || {},
+      [sessionName]: appState.gradesBySession?.[sessionName] || {}
+    }
+    const nextActiveSession = switchImmediately ? sessionName : appState.activeSession
+    const nextActiveTerm = switchImmediately && resetToFirstTerm ? 't1' : appState.activeTerm
+    const nextGrades = switchImmediately ? (gradesBySession[sessionName] || {}) : appState.grades
+
+    const nextState = {
+      ...appState,
+      sessions: updatedSessions,
+      activeSession: nextActiveSession,
+      activeTerm: nextActiveTerm,
+      gradesBySession,
+      grades: nextGrades
+    }
+    setAppState(nextState)
+    await saveAppState(nextState)
+    setIsSessionModalOpen(false)
+    showToast({
+      type: 'success',
+      message: switchImmediately
+        ? `Session "${sessionName}" created and set as active!`
+        : `Session "${sessionName}" created and ready to use.`
+    })
+  }
+
+  const handleDeleteSession = async (sessionName) => {
+    if (sessionName === appState.activeSession) {
+      showToast({ type: 'error', message: 'Cannot delete the currently active session.' })
+      return
+    }
+    const nextSessions = (appState.sessions || []).filter(s => s !== sessionName)
+    const nextGradesBySession = { ...(appState.gradesBySession || {}) }
+    delete nextGradesBySession[sessionName]
+    const nextState = {
+      ...appState,
+      sessions: nextSessions,
+      gradesBySession: nextGradesBySession
+    }
+    setAppState(nextState)
+    await saveAppState(nextState)
+    showToast({ type: 'info', message: `Session "${sessionName}" removed.` })
   }
 
   const handleChangeTerm = async (newTerm) => {
@@ -382,9 +467,12 @@ export default function App() {
           activeSession={appState.activeSession}
           sessions={appState.sessions}
           onChangeSession={handleChangeSession}
+          onOpenSessionModal={currentUser?.role === 'admin' ? () => setIsSessionModalOpen(true) : undefined}
           activeTerm={appState.activeTerm}
           onChangeTerm={handleChangeTerm}
           isCloudConnected={appState.isCloudConnected}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
 
         {/* Dynamic View Panels */}
@@ -395,11 +483,14 @@ export default function App() {
             students={appState.students}
             teachers={appState.teachers || []}
             grades={appState.grades}
+            gradesBySession={appState.gradesBySession || {}}
             activeTerm={appState.activeTerm}
             onChangeTerm={handleChangeTerm}
             activeSession={appState.activeSession}
             onChangeSession={handleChangeSession}
             sessions={appState.sessions}
+            onOpenSessionModal={() => setIsSessionModalOpen(true)}
+            onDeleteSession={handleDeleteSession}
             settings={appState.settings}
             onUpdateSettings={handleUpdateSettings}
             onDeleteClass={handleDeleteClass}
@@ -476,6 +567,8 @@ export default function App() {
         <LoginOverlay
           onLogin={handleLogin}
           onOpenResultChecker={() => setIsResultCheckerOpen(true)}
+          theme={theme}
+          onToggleTheme={handleToggleTheme}
         />
       )}
 
@@ -575,6 +668,15 @@ export default function App() {
             setIsTeacherModalOpen(false)
             setTeacherToEdit(null)
           }}
+        />
+      )}
+
+      {/* 9. Create New Academic Session Modal */}
+      {isSessionModalOpen && (
+        <SessionModal
+          existingSessions={appState.sessions || []}
+          onSave={handleCreateSession}
+          onClose={() => setIsSessionModalOpen(false)}
         />
       )}
     </div>

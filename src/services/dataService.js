@@ -8,6 +8,7 @@ export const INITIAL_STATE = {
   subjects: [],
   students: [],
   grades: {},
+  gradesBySession: {},
   activeTerm: 't1',
   activeSession: '2025/2026',
   sessions: ['2024/2025', '2025/2026', '2026/2027'],
@@ -70,22 +71,7 @@ export async function loadAppState() {
       ])
 
       if (!classesRes.error && !subjectsRes.error && !studentsRes.error) {
-        // Construct nested grades dictionary
-        const gradesMap = {}
-        const gradesList = gradesRes.data || []
-        gradesList.forEach(g => {
-          if (!gradesMap[g.student_id]) gradesMap[g.student_id] = {}
-          if (!gradesMap[g.student_id][g.term_id]) gradesMap[g.student_id][g.term_id] = {}
-          gradesMap[g.student_id][g.term_id][g.subject_id] = {
-            ca: g.ca ?? '',
-            exam: g.exam ?? '',
-            total: g.total ?? '',
-            grade: g.grade || '',
-            remark: g.remark || ''
-          }
-        })
-
-        // Build settings object
+        // Build settings object first so we know activeSession for fallback grouping
         const settingsMap = { ...INITIAL_STATE.settings }
         let activeTerm = 't1'
         let activeSession = '2025/2026'
@@ -95,10 +81,33 @@ export async function loadAppState() {
         ;(settingsRes.data || []).forEach(item => {
           if (item.key === 'activeTerm') activeTerm = item.value
           else if (item.key === 'activeSession') activeSession = item.value
-          else if (item.key === 'sessions') sessions = item.value
+          else if (item.key === 'sessions') sessions = Array.isArray(item.value) && item.value.length > 0 ? item.value : sessions
           else if (item.key === 'remarks') remarks = item.value
           else settingsMap[item.key] = item.value
         })
+
+        // Construct session-scoped grades dictionary: gradesBySession[sessionId][studentId][termId][subjectId]
+        const gradesBySession = {}
+        const gradesList = gradesRes.data || []
+        gradesList.forEach(g => {
+          const sess = g.session_id || activeSession
+          if (!gradesBySession[sess]) gradesBySession[sess] = {}
+          if (!gradesBySession[sess][g.student_id]) gradesBySession[sess][g.student_id] = {}
+          if (!gradesBySession[sess][g.student_id][g.term_id]) gradesBySession[sess][g.student_id][g.term_id] = {}
+          gradesBySession[sess][g.student_id][g.term_id][g.subject_id] = {
+            ca: g.ca ?? '',
+            exam: g.exam ?? '',
+            total: g.total ?? '',
+            grade: g.grade || '',
+            remark: g.remark || ''
+          }
+          // Ensure any session present in grades table appears in sessions list
+          if (!sessions.includes(sess)) {
+            sessions = [...sessions, sess]
+          }
+        })
+
+        const gradesMap = gradesBySession[activeSession] || {}
 
         const mappedStudents = (studentsRes.data || []).map(st => ({
           id: st.id,
@@ -141,6 +150,7 @@ export async function loadAppState() {
           subjects: subjectsRes.data || [],
           students: mappedStudents,
           grades: gradesMap,
+          gradesBySession,
           teachers,
           activeTerm,
           activeSession,
@@ -164,9 +174,16 @@ export async function loadAppState() {
     const raw = localStorage.getItem(LOCAL_STORAGE_KEY)
     if (raw) {
       const parsed = JSON.parse(raw)
+      const activeSess = parsed.activeSession || INITIAL_STATE.activeSession
+      const gradesBySession = parsed.gradesBySession
+        ? parsed.gradesBySession
+        : { [activeSess]: parsed.grades || {} }
       return {
         ...INITIAL_STATE,
         ...parsed,
+        gradesBySession,
+        grades: gradesBySession[activeSess] || parsed.grades || {},
+        sessions: Array.isArray(parsed.sessions) && parsed.sessions.length > 0 ? parsed.sessions : INITIAL_STATE.sessions,
         teachers: parsed.teachers || INITIAL_STATE.teachers || [],
         remarks: parsed.remarks || INITIAL_STATE.remarks || {},
         settings: { ...INITIAL_STATE.settings, ...(parsed.settings || {}) },

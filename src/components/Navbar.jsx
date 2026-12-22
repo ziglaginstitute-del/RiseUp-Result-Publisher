@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { Calendar, Cloud, HardDrive, Download, Bookmark } from 'lucide-react'
+import { Calendar, Cloud, HardDrive, Download, Bookmark, Sun, Moon, Plus } from 'lucide-react'
 
 export default function Navbar({
   title,
@@ -7,9 +7,12 @@ export default function Navbar({
   activeSession,
   sessions = [],
   onChangeSession,
+  onOpenSessionModal,
   activeTerm = 't1',
   onChangeTerm,
-  isCloudConnected
+  isCloudConnected,
+  theme = 'dark',
+  onToggleTheme
 }) {
   const [deferredPrompt, setDeferredPrompt] = useState(null)
 
@@ -76,6 +79,26 @@ export default function Navbar({
           )}
         </div>
 
+        {/* Light / Dark Mode Toggle */}
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          title={theme === 'dark' ? 'Switch to White (Light) Mode' : 'Switch to Black (Dark) Mode'}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-800/80 border border-slate-700/80 text-slate-200 hover:bg-slate-700 transition-all cursor-pointer"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="w-4 h-4 text-amber-400" />
+              <span className="hidden sm:inline">Light</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-4 h-4 text-sky-400" />
+              <span className="hidden sm:inline">Dark</span>
+            </>
+          )}
+        </button>
+
         {/* Academic Session Selector */}
         <div className="flex items-center gap-2 bg-slate-800/80 border border-slate-700/80 px-3 py-1.5 rounded-xl">
           <Calendar className="w-4 h-4 text-sky-400" />
@@ -91,6 +114,16 @@ export default function Navbar({
               </option>
             ))}
           </select>
+          {onOpenSessionModal && (
+            <button
+              type="button"
+              onClick={onOpenSessionModal}
+              title="Create a new academic session"
+              className="ml-0.5 p-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white transition-colors cursor-pointer"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
+          )}
         </div>
 
         {/* Active Term Selector Dropdown (Toggle between 1st, 2nd, 3rd term) */}

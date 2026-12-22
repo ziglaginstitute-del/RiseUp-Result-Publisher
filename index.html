@@ -9,6 +9,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="RiseUp College Academic Results Management & Student Report Card Publishing System" />
     <title>RiseUp College - Academic Results & Grading System</title>
+    <script>
+      // Apply saved theme immediately to avoid flash of wrong background
+      (function () {
+        try {
+          var t = localStorage.getItem('riseup_theme');
+          if (t === 'light') {
+            document.documentElement.classList.add('light');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <!-- Google Fonts: Plus Jakarta Sans & Space Grotesk -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

@@ -56,6 +56,159 @@
 }
 
 /* ============================================================================
+   WHITE / LIGHT MODE THEME OVERRIDES
+   Activated when <html class="light"> is set by the Theme Toggle button.
+   Unlayered rules cleanly override Tailwind dark utilities while keeping
+   solid colored buttons, badges, and printable cards crisp and readable.
+   ============================================================================ */
+html.light,
+html.light body {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+}
+
+/* Scrollbars in light mode */
+html.light ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+}
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #0284c7;
+}
+
+/* Sticky columns in light mode */
+html.light .sticky-col-name,
+html.light .sticky-col-dept {
+  background: #f8fafc !important;
+  border-right: 1px solid #cbd5e1 !important;
+}
+
+/* Main dark backgrounds -> crisp white / soft slate */
+html.light .bg-slate-950 { background-color: #f1f5f9 !important; }
+html.light .bg-slate-950\/85 { background-color: rgba(241, 245, 249, 0.92) !important; }
+html.light .bg-slate-950\/80 { background-color: rgba(241, 245, 249, 0.88) !important; }
+html.light .bg-slate-900 { background-color: #ffffff !important; }
+html.light .bg-slate-900\/95 { background-color: rgba(255, 255, 255, 0.97) !important; }
+html.light .bg-slate-900\/90 { background-color: rgba(255, 255, 255, 0.95) !important; }
+html.light .bg-slate-900\/80 { background-color: #f1f5f9 !important; }
+html.light .bg-slate-900\/60 { background-color: #f8fafc !important; }
+html.light .bg-slate-900\/50 { background-color: #f8fafc !important; }
+html.light .bg-slate-900\/40 { background-color: #f8fafc !important; }
+html.light .bg-slate-850 { background-color: #f8fafc !important; }
+html.light .bg-slate-800 { background-color: #f1f5f9 !important; }
+html.light .bg-slate-800\/80 { background-color: #f8fafc !important; }
+html.light .bg-slate-800\/60 { background-color: #ffffff !important; }
+html.light .bg-slate-800\/50 { background-color: #f8fafc !important; }
+html.light .bg-slate-800\/40 { background-color: #ffffff !important; }
+html.light .bg-slate-700 { background-color: #e2e8f0 !important; }
+
+/* Hover dark backgrounds -> light slate */
+html.light .hover\:bg-slate-800:hover { background-color: #e2e8f0 !important; }
+html.light .hover\:bg-slate-800\/60:hover { background-color: #f1f5f9 !important; }
+html.light .hover\:bg-slate-800\/40:hover { background-color: #f8fafc !important; }
+html.light .hover\:bg-slate-700:hover { background-color: #cbd5e1 !important; }
+
+/* Borders */
+html.light .border-slate-800,
+html.light .border-slate-800\/80 { border-color: #e2e8f0 !important; }
+html.light .border-slate-700,
+html.light .border-slate-700\/80,
+html.light .border-slate-700\/60 { border-color: #cbd5e1 !important; }
+html.light .border-slate-600 { border-color: #94a3b8 !important; }
+html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]) { border-color: #e2e8f0 !important; }
+html.light .divide-slate-700 > :not([hidden]) ~ :not([hidden]) { border-color: #cbd5e1 !important; }
+
+/* Text colors (default dark text on light surfaces) */
+html.light .text-slate-100 { color: #0f172a !important; }
+html.light .text-slate-200 { color: #1e293b !important; }
+html.light .text-slate-300 { color: #334155 !important; }
+html.light .text-slate-400 { color: #475569 !important; }
+html.light .text-slate-500 { color: #64748b !important; }
+html.light .text-white { color: #0f172a !important; }
+html.light .hover\:text-white:hover { color: #0f172a !important; }
+html.light .hover\:text-slate-200:hover { color: #0f172a !important; }
+
+/* Keep white text crisp on solid colored buttons, badges, and gradients */
+html.light .bg-sky-500,
+html.light .bg-sky-600,
+html.light .bg-indigo-500,
+html.light .bg-indigo-600,
+html.light .bg-purple-500,
+html.light .bg-purple-600,
+html.light .bg-emerald-500,
+html.light .bg-emerald-600,
+html.light .bg-red-500,
+html.light .bg-red-600,
+html.light .bg-amber-600,
+html.light .bg-gradient-to-r,
+html.light .bg-gradient-to-tr {
+  color: #ffffff !important;
+}
+html.light .bg-sky-500 .text-white,
+html.light .bg-sky-600 .text-white,
+html.light .bg-indigo-600 .text-white,
+html.light .bg-purple-600 .text-white,
+html.light .bg-emerald-600 .text-white,
+html.light .bg-red-600 .text-white,
+html.light .bg-sky-600,
+html.light .bg-indigo-600,
+html.light .bg-purple-600,
+html.light .bg-emerald-600,
+html.light .bg-red-600,
+html.light .bg-gradient-to-r,
+html.light .bg-gradient-to-tr,
+html.light .bg-sky-600 *,
+html.light .bg-indigo-600 *,
+html.light .bg-purple-600 *,
+html.light .bg-emerald-600 *,
+html.light .bg-red-600 *,
+html.light .bg-gradient-to-r *,
+html.light .bg-gradient-to-tr * {
+  color: #ffffff !important;
+}
+/* Override translucent soft-gradient icon containers on login/modals so text/icons stay colored */
+html.light .from-sky-600\/20 {
+  background-color: #e0f2fe !important;
+  color: #0284c7 !important;
+}
+
+/* Accent text contrast tuning for light backgrounds */
+html.light .text-sky-300 { color: #0369a1 !important; }
+html.light .text-sky-400 { color: #0284c7 !important; }
+html.light .text-emerald-400 { color: #059669 !important; }
+html.light .text-amber-300 { color: #b45309 !important; }
+html.light .text-amber-400 { color: #d97706 !important; }
+html.light .text-purple-400 { color: #7c3aed !important; }
+html.light .text-indigo-400 { color: #4f46e5 !important; }
+html.light .text-red-300 { color: #dc2626 !important; }
+html.light .text-red-400 { color: #dc2626 !important; }
+
+/* Form inputs & selects in light mode */
+html.light input,
+html.light select,
+html.light textarea {
+  color: #0f172a;
+}
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8;
+}
+html.light option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Soft card shadows in light mode for depth */
+html.light aside {
+  box-shadow: 2px 0 12px rgba(15, 23, 42, 0.05);
+}
+html.light .rounded-2xl.border {
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+/* ============================================================================
    A4 PRINT REPORT CARD STYLESHEET
    Ensures single-page A4 printing without ugly pagination breaks or dark background
    ============================================================================ */
